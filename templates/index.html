@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDC Pulse</title>
+<style>
+  :root{
+    /* shared brand palette (Thoughtworks) */
+    --flamingo:#f2617a; --wave:#003d4f; --turmeric:#cc850a; --jade:#6b9e78;
+    --sapphire:#47a1ad; --amethyst:#634f7d; --mist:#bdbdbd;
+    --bg:#f3f5f6; --surface:#fff; --border:#e3e8ea; --text:#16242b; --muted:#5d7077;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{background:var(--bg);color:var(--text);min-height:100vh}
+  nav{display:flex;align-items:center;gap:12px;height:52px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--wave)}
+  .brand{font-size:18px;font-weight:800;letter-spacing:.5px}
+  .sub{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.4px}
+  .pill{margin-left:auto;font-size:11px;font-weight:600;color:var(--turmeric);background:#fbf3e3;border:1px solid #eed9ab;border-radius:20px;padding:3px 10px}
+  .wrap{max-width:900px;margin:48px auto;padding:0 24px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px 30px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  h1{font-size:22px;color:var(--wave);margin-bottom:8px}
+  p{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:14px}
+  ul{font-size:14px;color:var(--text);line-height:1.9;margin-left:18px}
+  code{background:#eef1f2;border-radius:5px;padding:1px 6px;font-size:12.5px}
+</style>
+</head>
+<body>
+<nav>
+  <span class="dot"></span>
+  <span class="brand">IDC&nbsp;Pulse</span>
+  <span class="sub">INDIRECT COST INTELLIGENCE</span>
+  <span class="pill">scaffold</span>
+</nav>
+<div class="wrap">
+  <div class="card">
+    <h1>IDC Pulse — scaffold ready</h1>
+    <p>This is the standalone Indirect-Cost product skeleton. The layout and screens will be
+       built from the provided design; the metric and data are wired into
+       <code>bq_engine.build_payload</code> once confirmed.</p>
+    <p><strong>Next, to bring it to life:</strong></p>
+    <ul>
+      <li>The <strong>design</strong> (your <code>.dash</code> / slides) — screens, tiles, charts, flow.</li>
+      <li>The <strong>BigQuery source</strong> — <code>project.dataset.table</code> + key columns
+          (set <code>IDC_BQ_PROJECT</code> / <code>IDC_DATASET</code>).</li>
+      <li>The <strong>IDC metric</strong> — numerator ÷ denominator (or $ amount), period grain, and whether up/down is "good".</li>
+    </ul>
+    <p style="margin-top:14px">Health check: <code>/healthz</code> &middot; placeholder API: <code>/api/summary</code></p>
+  </div>
+</div>
+</body>
+</html>

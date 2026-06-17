@@ -1,0 +1,27 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# OS
+.DS_Store
+
+# Secrets / credentials (never commit)
+*.json.key
+*-key.json
+service-account*.json
+client_secret*.json
+gmail_token.json
+*_token.json
+.env
+.env.*
+
+# Local data + generated caches
+precompute_cache.json
+*.jsonl
+data/*.csv
+
+# Design source dropped in for reference (keep local unless you want it tracked)
+*.dash
