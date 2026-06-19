@@ -20,6 +20,7 @@ gmail_token.json
 
 # Local data + generated caches
 precompute_cache.json
+.idc_cache/
 *.jsonl
 data/*.csv
 

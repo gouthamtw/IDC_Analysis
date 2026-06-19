@@ -3,27 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IDC Pulse</title>
+<title>IDC Pulse — IDC % Review</title>
 <style>
   :root{
-    /* shared brand palette (Thoughtworks) */
     --flamingo:#f2617a; --wave:#003d4f; --turmeric:#cc850a; --jade:#6b9e78;
     --sapphire:#47a1ad; --amethyst:#634f7d; --mist:#bdbdbd;
     --bg:#f3f5f6; --surface:#fff; --border:#e3e8ea; --text:#16242b; --muted:#5d7077;
+    --up:#c0392b; --down:#2e7d52;  /* IDC% rise = adverse (red), fall = good (green) */
   }
   *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
   body{background:var(--bg);color:var(--text);min-height:100vh}
-  nav{display:flex;align-items:center;gap:12px;height:52px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0}
+  nav{display:flex;align-items:center;gap:12px;height:52px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
   .dot{width:10px;height:10px;border-radius:50%;background:var(--wave)}
   .brand{font-size:18px;font-weight:800;letter-spacing:.5px}
   .sub{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.4px}
   .pill{margin-left:auto;font-size:11px;font-weight:600;color:var(--turmeric);background:#fbf3e3;border:1px solid #eed9ab;border-radius:20px;padding:3px 10px}
-  .wrap{max-width:900px;margin:48px auto;padding:0 24px}
-  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px 30px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
-  h1{font-size:22px;color:var(--wave);margin-bottom:8px}
-  p{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:14px}
-  ul{font-size:14px;color:var(--text);line-height:1.9;margin-left:18px}
-  code{background:#eef1f2;border-radius:5px;padding:1px 6px;font-size:12.5px}
+  .wrap{max-width:1180px;margin:24px auto;padding:0 24px}
+
+  /* URVE-style slicer bar: pinned under the nav, grain+period first, then dimensions */
+  .slicer-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 18px;padding:12px 24px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:52px;z-index:9}
+  .slicer{display:flex;flex-direction:column;gap:4px}
+  .slicer>label{font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+  .slicer-ctl{display:flex;align-items:center;gap:8px}
+  .grain-seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:#f1f4f5}
+  .grain-seg button{border:none;background:transparent;font-size:11.5px;font-weight:700;color:var(--muted);padding:6px 12px;cursor:pointer}
+  .grain-seg button+button{border-left:1px solid var(--border)}
+  .grain-seg button.active{background:var(--wave);color:#fff}
+  select{font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:#fff;color:var(--text);min-width:150px;cursor:pointer}
+  .period-sel{font-weight:700;color:var(--wave)}
+  .slicer-clear{align-self:flex-end;margin-left:auto;font-size:11px;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--border);border-radius:7px;padding:7px 12px;cursor:pointer}
+  .slicer-clear:hover{color:var(--text);border-color:var(--muted)}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+  .kpi .k-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .kpi .k-val{font-size:30px;font-weight:800;color:var(--wave);margin-top:6px}
+  .kpi .k-sub{font-size:12px;color:var(--muted);margin-top:3px}
+  .up{color:var(--up);font-weight:700}.down{color:var(--down);font-weight:700}.flat{color:var(--muted)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px}
+  .panel h2{font-size:14px;color:var(--wave);margin-bottom:12px;font-weight:800}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--border)}
+  th:first-child,td:first-child{text-align:left}
+  th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;font-weight:700}
+  td.cat{font-weight:600}
+  .bar{height:7px;border-radius:4px;display:inline-block;vertical-align:middle}
+
+  .insight{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 24px;margin-bottom:24px}
+  .insight .ihead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .insight h2{font-size:15px;color:var(--wave);font-weight:800}
+  .ai-pill{font-size:10px;font-weight:700;color:var(--amethyst);background:#efe9f4;border:1px solid #d9cce6;border-radius:20px;padding:2px 9px;letter-spacing:.4px}
+  .headline{font-size:15px;line-height:1.55;color:var(--text);margin:8px 0 18px;font-weight:600}
+  .icols{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .icol-label{font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid}
+  .l-what{color:var(--sapphire);border-color:var(--sapphire)}
+  .l-where{color:var(--turmeric);border-color:var(--turmeric)}
+  .l-why{color:var(--flamingo);border-color:var(--flamingo)}
+  .l-fix{color:var(--jade);border-color:var(--jade)}
+  .icol ul{list-style:none}
+  .icol li{font-size:12.5px;line-height:1.5;color:var(--text);margin-bottom:9px;padding-left:14px;position:relative}
+  .icol li:before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:var(--mist)}
+  .flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+  .flag{font-size:10.5px;font-weight:700;color:var(--wave);background:#e7eef0;border-radius:20px;padding:3px 10px}
+  /* "What moved it" controls */
+  .mv-controls{display:flex;flex-direction:column;gap:9px;margin-bottom:12px}
+  .mv-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mv-row select{font-size:11.5px;padding:5px 8px;min-width:130px}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:#f1f4f5}
+  .seg button{border:none;background:transparent;font-size:11px;font-weight:700;color:var(--muted);padding:5px 10px;cursor:pointer}
+  .seg button+button{border-left:1px solid var(--border)}
+  .seg button.active{color:#fff;background:var(--wave)}
+  .seg.dir button.active{background:var(--flamingo)}
+  .seg.imp button.active{background:var(--sapphire)}
+  .mv-hint{font-size:10.5px;color:var(--muted)}
+  /* IDC % statement table */
+  table.stmt{width:100%;border-collapse:collapse;font-size:13px}
+  table.stmt th{text-align:right;padding:7px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);border-bottom:2px solid var(--border);background:#f7f9fa}
+  table.stmt th:first-child{text-align:left}
+  table.stmt td{text-align:right;padding:6px 10px;border-bottom:1px solid #eef1f2}
+  table.stmt td:first-child{text-align:left}
+  table.stmt tr.k-group td{font-weight:800}
+  table.stmt tr.k-group td:first-child{color:var(--sapphire)}
+  table.stmt tr.k-sub td:first-child{color:var(--text)}
+  table.stmt tr.k-leaf td{color:var(--muted)}
+  table.stmt tr.k-subtotal td{font-weight:800;border-top:2px solid var(--border)}
+  table.stmt tr.k-subtotal td:first-child{color:var(--flamingo)}
+  table.stmt tr.k-total td{font-weight:800;background:#f4eef7;border-top:2px solid var(--border)}
+  table.stmt tr.k-total td:first-child{color:var(--amethyst)}
+  table.stmt tr.k-footer td{font-weight:700;color:var(--text);border-bottom:none}
+  table.stmt td.ind1{padding-left:26px}
+  table.stmt td.ind2{padding-left:44px;font-weight:400}
+  /* drill-anywhere explorer */
+  .bd-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .bd-panel{border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+  .bd-panel h3{font-size:11.5px;font-weight:800;color:var(--wave);letter-spacing:.3px;text-transform:uppercase;margin-bottom:8px}
+  .bd-panel table{font-size:12.5px}
+  .bd-panel td.cat{cursor:pointer;color:var(--wave)}
+  .bd-panel td.cat:hover{color:var(--flamingo);text-decoration:underline}
+  .bd-pin{font-size:11px;color:var(--muted);padding:8px 2px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px;min-height:0}
+  .chips:empty{display:none}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#fff;background:var(--wave);border-radius:16px;padding:4px 6px 4px 11px}
+  .chip .ck{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase}
+  .chip x{cursor:pointer;background:rgba(255,255,255,.25);border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px}
+  .chip x:hover{background:rgba(255,255,255,.45)}
+  @media(max-width:900px){.bd-grid{grid-template-columns:1fr}}
+  /* Global-Month group rows */
+  .grp{display:grid;grid-template-columns:200px 1fr 150px;align-items:center;gap:14px;padding:11px 4px;border-bottom:1px solid var(--border)}
+  .grp:last-child{border-bottom:none}
+  .grp .g-name{font-weight:700;font-size:13.5px;color:var(--wave)}
+  .grp .g-mem{font-size:10.5px;color:var(--muted);font-weight:500}
+  .grp .g-trend{font-size:14px;font-weight:700;text-align:center}
+  .grp .g-trend .from{color:var(--muted);font-weight:600}
+  .grp .g-delta{text-align:right;font-size:13px}
+  .gcomment{display:grid;grid-template-columns:200px 1fr;gap:14px;padding:0 4px 12px;border-bottom:1px solid var(--border)}
+  .gcomment .gc-text{font-size:12.5px;line-height:1.5;color:var(--text)}
+  /* group commentary block inside the insight */
+  .gc-block{margin:4px 0 20px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .gc-row{display:grid;grid-template-columns:210px 130px 1fr;gap:0;border-bottom:1px solid var(--border)}
+  .gc-row:last-child{border-bottom:none}
+  .gc-row>div{padding:11px 14px}
+  .gc-row .gc-g{font-weight:700;color:var(--wave);background:#f7f9fa;font-size:13px}
+  .gc-row .gc-t{font-weight:700;font-size:13.5px;border-left:1px solid var(--border);border-right:1px solid var(--border)}
+  .gc-row .gc-c{font-size:12.5px;line-height:1.5}
+  td.drill{cursor:pointer;color:var(--wave)}
+  td.drill:hover{color:var(--flamingo);text-decoration:underline}
+  .crumb{font-size:12.5px;margin-bottom:10px;color:var(--text)}
+  .crumb a{color:var(--sapphire);cursor:pointer;font-weight:700}
+  .crumb a:hover{text-decoration:underline}
+  .crumb .sep{color:var(--mist);margin:0 7px}
+  .muted{color:var(--muted);font-size:13px}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--wave);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media(max-width:900px){.kpis,.icols{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -31,23 +145,221 @@
   <span class="dot"></span>
   <span class="brand">IDC&nbsp;Pulse</span>
   <span class="sub">INDIRECT COST INTELLIGENCE</span>
-  <span class="pill">scaffold</span>
+  <span class="pill" id="modePill">live</span>
 </nav>
+
+<!-- Slicer bar: grain + period first, then region, org type, market (URVE layout) -->
+<div class="slicer-bar" id="slicerBar">
+  <div class="slicer">
+    <label>Period</label>
+    <div class="slicer-ctl">
+      <div class="grain-seg" id="grainSeg">
+        <button data-grain="monthly" class="active" onclick="onGrain('monthly')">Monthly</button>
+        <button data-grain="quarterly" onclick="onGrain('quarterly')">Quarterly</button>
+        <button data-grain="yearly" onclick="onGrain('yearly')">Yearly</button>
+      </div>
+      <select id="fPeriod" class="period-sel" onchange="reload()"></select>
+    </div>
+  </div>
+  <div class="slicer"><label>Region</label><select id="fRegion" onchange="setScope('region',this.value)"><option value="">All regions</option></select></div>
+  <div class="slicer"><label>Org type</label><select id="fOrg" onchange="setScope('org_type',this.value)"><option value="">All org types</option></select></div>
+  <div class="slicer"><label>Market</label><select id="fMarket" onchange="setScope('market',this.value)"><option value="">All markets</option></select></div>
+  <button class="slicer-clear" id="clearBtn" onclick="clearFilters()">Clear filters</button>
+</div>
+
 <div class="wrap">
-  <div class="card">
-    <h1>IDC Pulse — scaffold ready</h1>
-    <p>This is the standalone Indirect-Cost product skeleton. The layout and screens will be
-       built from the provided design; the metric and data are wired into
-       <code>bq_engine.build_payload</code> once confirmed.</p>
-    <p><strong>Next, to bring it to life:</strong></p>
-    <ul>
-      <li>The <strong>design</strong> (your <code>.dash</code> / slides) — screens, tiles, charts, flow.</li>
-      <li>The <strong>BigQuery source</strong> — <code>project.dataset.table</code> + key columns
-          (set <code>IDC_BQ_PROJECT</code> / <code>IDC_DATASET</code>).</li>
-      <li>The <strong>IDC metric</strong> — numerator ÷ denominator (or $ amount), period grain, and whether up/down is "good".</li>
-    </ul>
-    <p style="margin-top:14px">Health check: <code>/healthz</code> &middot; placeholder API: <code>/api/summary</code></p>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="panel" style="margin-bottom:20px">
+    <div class="mv-row" style="margin-bottom:6px">
+      <h2 id="stmtTitle" style="margin:0">IDC % statement</h2>
+      <span class="mv-hint" id="stmtHint" style="margin-left:auto"></span>
+    </div>
+    <div id="stmtTbl" class="muted">Loading…</div>
+  </div>
+
+  <div class="insight" id="insight">
+    <div class="ihead"><h2>AI Insight</h2><span class="ai-pill">GEMINI · VERTEX</span></div>
+    <div id="insightBody"><span class="muted"><span class="spinner"></span> Generating insight…</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="mv-row" style="margin-bottom:8px">
+      <h2 style="margin:0">Explore drivers</h2>
+      <span class="mv-hint">click any row to scope the whole report · ▲ pushes IDC % up (adverse) · ▼ favourable</span>
+      <div class="slicer-ctl" style="margin-left:auto">
+        <label style="font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)">Type of IDC</label>
+        <select id="grpSel" onchange="setMGroup(this.value)">
+          <option value="all">All IDC types</option>
+          <option value="controllable">Controllable</option>
+          <option value="noncontrollable">Non-Controllable</option>
+          <option value="pursuits">Pursuits</option>
+        </select>
+      </div>
+    </div>
+    <div id="scopeChips" class="chips"></div>
+    <div class="bd-grid">
+      <div class="bd-panel"><h3>By Region</h3><div id="bdRegion" class="muted">Loading…</div></div>
+      <div class="bd-panel"><h3>By Org type</h3><div id="bdOrg" class="muted">Loading…</div></div>
+      <div class="bd-panel"><h3>By IDC Category 1</h3><div id="bdL1" class="muted">Loading…</div></div>
+      <div class="bd-panel"><h3>By IDC Category 2</h3><div id="bdL2" class="muted">Loading…</div></div>
+    </div>
   </div>
 </div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmtUsd = v => (v==null?"—":"$"+(Math.abs(v)>=1e6?(v/1e6).toFixed(2)+"M":(v/1e3).toFixed(0)+"k"));
+const pct = v => v==null?"—":v.toFixed(2)+"%";
+// IDC% RISE is adverse (red ▲), FALL is favourable (green ▼)
+function deltaPP(v){
+  if(v==null) return '<span class="flat">—</span>';
+  if(v>0.05)  return `<span class="up">▲${v.toFixed(2)}pp</span>`;
+  if(v<-0.05) return `<span class="down">▼${Math.abs(v).toFixed(2)}pp</span>`;
+  return '<span class="flat">—</span>';
+}
+let GRAIN = "monthly", MGROUP = "all";
+// SCOPE: the active filter context that scopes the WHOLE report. Driven by both the top
+// slicer dropdowns and click-to-scope in the explorer panels.
+const SCOPE = {};   // {region, org_type, market, idc_category_level1, idc_category_level2}
+const SCOPE_LABEL = {region:"Region", org_type:"Org type", market:"Market",
+                     idc_category_level1:"IDC Cat 1", idc_category_level2:"IDC Cat 2"};
+const grainWord = () => ({monthly:"Month",quarterly:"Quarter",yearly:"Year"}[GRAIN]||"Month");
+const grainAbbr = () => ({monthly:"MoM",quarterly:"QoQ",yearly:"YoY"}[GRAIN]||"MoM");
+function qs(){
+  const p=new URLSearchParams();
+  p.set("grain", GRAIN);
+  if($("fPeriod").value) p.set("period",$("fPeriod").value);
+  for(const k in SCOPE){ if(SCOPE[k]) p.set(k, SCOPE[k]); }
+  return p.toString();
+}
+const SELECTS = {region:"fRegion", org_type:"fOrg", market:"fMarket"};
+function setScope(key, val){
+  if(val) SCOPE[key]=val; else delete SCOPE[key];
+  if(SELECTS[key] && $(SELECTS[key])) $(SELECTS[key]).value = val || "";  // sync dropdown
+  renderChips();
+  reload();
+}
+function renderChips(){
+  $("scopeChips").innerHTML = Object.keys(SCOPE).filter(k=>SCOPE[k]).map(k=>
+    `<span class="chip"><span class="ck">${SCOPE_LABEL[k]||k}</span>${SCOPE[k]}<x onclick="setScope('${k}','')">✕</x></span>`).join("");
+}
+function fillSel(sel, vals){
+  for(const v of vals){ const o=document.createElement("option"); o.value=v; o.textContent=v; sel.appendChild(o); }
+}
+function fillPeriods(periods){
+  const sel=$("fPeriod"); sel.innerHTML="";
+  for(const p of periods){ const o=document.createElement("option"); o.value=p.value; o.textContent=p.label; sel.appendChild(o); }
+}
+
+async function onGrain(g){
+  if(g===GRAIN) return;
+  GRAIN=g;
+  for(const b of $("grainSeg").querySelectorAll("button")) b.classList.toggle("active", b.dataset.grain===g);
+  const r = await (await fetch("/api/periods?grain="+g)).json();  // periods change with grain
+  if(r._mode==="live"){ fillPeriods(r.periods); }
+  reload();
+}
+function setMGroup(g){ MGROUP=g; loadBreakdowns(); }
+function clearFilters(){
+  for(const k of Object.keys(SCOPE)) delete SCOPE[k];
+  $("fRegion").value=""; $("fOrg").value=""; $("fMarket").value="";
+  renderChips(); reload();
+}
+
+async function boot(){
+  const r = await (await fetch("/api/periods?grain="+GRAIN)).json();
+  if(r._mode!=="live"){ $("modePill").textContent=r._mode; $("insightBody").innerHTML=`<span class="muted">${r.message||"Not configured"}</span>`; return; }
+  fillPeriods(r.periods);
+  fillSel($("fRegion"), r.filters.region||[]);
+  fillSel($("fMarket"), r.filters.market||[]);
+  fillSel($("fOrg"),    r.filters.org_type||[]);
+  reload();
+}
+
+// ── Explorer: 4 breakdown panels, click any row to scope the whole report ──
+const BD = [
+  {key:"region",  el:"bdRegion", scope:"region"},
+  {key:"org_type",el:"bdOrg",    scope:"org_type"},
+  {key:"level1",  el:"bdL1",     scope:"idc_category_level1"},
+  {key:"level2",  el:"bdL2",     scope:"idc_category_level2"},
+];
+function bdTable(rows, scopeKey){
+  const cats = rows.filter(c=>c.category!=="(none)" && c.pp_impact!=null)
+                   .sort((a,b)=>Math.abs(b.pp_impact)-Math.abs(a.pp_impact)).slice(0,8);
+  if(!cats.length) return `<div class="bd-pin">No movers.</div>`;
+  const max=Math.max(1,...cats.map(c=>Math.abs(c.delta)));
+  return `<table><tbody>`+cats.map(c=>{
+      const w=Math.round(46*Math.abs(c.delta)/max);const col=c.pp_impact>0?"var(--up)":"var(--down)";
+      const v=(c.category||'').replace(/'/g,"\\'");
+      return `<tr><td class="cat" onclick="setScope('${scopeKey}','${v}')" title="Scope report to ${v}">${c.category}</td>`+
+        `<td>${(c.delta>0?"+":"")+fmtUsd(c.delta)}</td><td>${(c.pp_impact>0?"+":"")+c.pp_impact}pp</td>`+
+        `<td><span class="bar" style="width:${w}px;background:${col}"></span></td></tr>`;}).join("")+`</tbody></table>`;
+}
+async function loadBreakdowns(){
+  for(const b of BD) $(b.el).innerHTML='<span class="muted"><span class="spinner"></span></span>';
+  const p=new URLSearchParams(qs()); p.set("group",MGROUP);
+  const d = await (await fetch("/api/breakdowns?"+p.toString())).json();
+  if(d._mode!=="live"){ for(const b of BD) $(b.el).innerHTML=`<span class="muted">${d.message||d._mode}</span>`; return; }
+  for(const b of BD){
+    const blk=d[b.key]||{};
+    $(b.el).innerHTML = blk.pinned
+      ? `<div class="bd-pin">Pinned in scope — remove the chip above to break down by this.</div>`
+      : bdTable(blk.rows||[], b.scope);
+  }
+}
+
+function reload(){ loadSummary(); loadStatement(); loadBreakdowns(); loadInsight(); }
+
+async function loadStatement(){
+  $("stmtTbl").innerHTML='<span class="muted"><span class="spinner"></span> Loading…</span>';
+  const d = await (await fetch("/api/statement?"+qs()+"&cols=3")).json();
+  if(d._mode!=="live"){ $("stmtTbl").innerHTML=`<span class="muted">${d.message||d._mode}</span>`; return; }
+  const cols=d.columns||[];
+  $("stmtHint").textContent = `${grainWord()}ly · % of revenue` + (Object.keys(SCOPE).length?` · scoped`:``);
+  const cell = (v,kind)=> kind==="footer" ? (v==null?"—":v.toFixed(1)) : (v==null?"—":v.toFixed(1)+"%");
+  const head = `<tr><th>IDC %</th>${cols.map(c=>`<th>${c.label}</th>`).join("")}</tr>`;
+  const body = d.rows.map(r=>{
+    const indc = r.indent===2?"ind2":(r.indent===1?"ind1":"");
+    return `<tr class="k-${r.kind}"><td class="${indc}">${r.label}</td>`+
+      r.values.map(v=>`<td>${cell(v,r.kind)}</td>`).join("")+`</tr>`;
+  }).join("");
+  $("stmtTbl").innerHTML = `<table class="stmt"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+
+async function loadSummary(){
+  const d = await (await fetch("/api/summary?"+qs())).json();
+  if(d._mode!=="live"){ $("kpis").innerHTML=`<div class="kpi"><div class="k-sub">${d.message||d._mode}</div></div>`; return; }
+  $("modePill").textContent="live";
+  const o=d.overall, abbr=grainAbbr();
+  $("kpis").innerHTML = `
+    <div class="kpi"><div class="k-label">IDC %  · ${d.current_label}</div><div class="k-val">${pct(o.idc_pct)}</div><div class="k-sub">vs ${pct(o.idc_pct_prev)} (${d.prev_label}) ${deltaPP(o.delta_pp)}</div></div>
+    <div class="kpi"><div class="k-label">IDC Cost</div><div class="k-val">${fmtUsd(o.idc_cost)}</div><div class="k-sub">prev ${fmtUsd(o.idc_cost_prev)}</div></div>
+    <div class="kpi"><div class="k-label">Revenue</div><div class="k-val">${fmtUsd(o.revenue)}</div><div class="k-sub">prev ${fmtUsd(o.revenue_prev)}</div></div>
+    <div class="kpi"><div class="k-label">${abbr} move</div><div class="k-val">${deltaPP(o.delta_pp)}</div><div class="k-sub">${o.delta_pp>0?"adverse — overhead up":o.delta_pp<0?"favourable — overhead down":"flat"}</div></div>`;
+}
+
+async function loadInsight(){
+  $("insightBody").innerHTML='<span class="muted"><span class="spinner"></span> Generating insight…</span>';
+  const n = await (await fetch("/api/insights?"+qs())).json();
+  if(n._mode!=="live"){ $("insightBody").innerHTML=`<span class="muted">${n.message||n._mode}</span>`; return; }
+  const li = arr => (arr&&arr.length)?`<ul>${arr.map(x=>`<li>${x}</li>`).join("")}</ul>`:'<span class="muted">—</span>';
+  const gc = (n.group_commentary||[]);
+  const gcBlock = gc.length ? `<div class="gc-block">${gc.map(g=>`
+      <div class="gc-row"><div class="gc-g">${g.group}</div><div class="gc-t">${g.trend||""}</div><div class="gc-c">${g.comment||""}</div></div>`).join("")}</div>` : "";
+  $("insightBody").innerHTML = `
+    <div class="headline">${n.headline||""}</div>
+    ${gcBlock}
+    <div class="icols">
+      <div class="icol"><div class="icol-label l-what">What changed</div>${li(n.what_changed)}</div>
+      <div class="icol"><div class="icol-label l-where">Where it shifted</div>${li(n.where_shifted)}</div>
+      <div class="icol"><div class="icol-label l-why">Which category</div>${li(n.why_categories)}</div>
+      <div class="icol"><div class="icol-label l-fix">How to fix</div>${li(n.how_to_fix)}</div>
+    </div>
+    ${(n.flags&&n.flags.length)?`<div class="flags">${n.flags.map(f=>`<span class="flag">${f}</span>`).join("")}</div>`:""}`;
+}
+
+boot();
+</script>
 </body>
 </html>
